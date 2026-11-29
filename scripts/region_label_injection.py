@@ -130,7 +130,6 @@ class RegionLabelBodyPartDetails:
         with open(json_path, 'w', encoding='utf-8') as f: # saving of the updated sidecar
             json.dump(sidecar, f, indent=4, ensure_ascii=False)
 
-
     def process_dataset(self):
         """
         Process the whole dataset by reading every label and inject them into the BodyPartDetails field of the sidecar
@@ -139,12 +138,23 @@ class RegionLabelBodyPartDetails:
 
         planned = self.plan_dataset()
         conflicts = self.find_conflicts(planned)
-        if conflicts:
-            #raise ExistingBodyPartDetailsError(conflicts=conflicts, bids_path=self.dataset_path)
-            self.handle_existing_body_part_detail_field(conflicts=conflicts)
-        
+        conflict_actions = self.handle_existing_body_part_detail_field(conflicts) if conflicts else {}
+        conflicts_by_path = {path: (existing_value, new_value) for path, existing_value, new_value in conflicts}
+
         for path, _, bpd_value in planned:
-            self.update_bids_sidecar(path, bpd_value)
+            conflict = conflicts_by_path.get(path)
+            if conflict is None:
+                self.update_bids_sidecar(path, bpd_value)
+                continue
+
+            action = conflict_actions[path]
+            if action == "overwrite":
+                self.update_bids_sidecar(path, bpd_value)
+            elif action == "append":
+                existing_value = conflict[0]
+                if isinstance(existing_value, str) and existing_value.endswith(f",{bpd_value}"):
+                    continue
+                self.update_bids_sidecar(path, f"{existing_value},{bpd_value}")
             
 
     def plan_dataset(self):
@@ -167,11 +177,18 @@ class RegionLabelBodyPartDetails:
             seg_filename = img_path.name.replace(".nii.gz", "_label-spine_dseg.nii.gz") 
             seg_path = bids_path / "derivatives" / "labels" / sub_id / "anat" / seg_filename  # retrieve the segmentation path of the subject, where the labels are stored
 
-            if not seg_path.exists() and self.run_tss:
+            if not seg_path.exists():
+                if not self.run_tss:
+                    print(
+                        f"WARNING: no segmentation found for {img_path}; skipping it. "
+                        "Add the segmentation or use --run-totalspineseg."
+                    )
+                    continue
+
                 seg_path = self.run_discslabel_inference(img_path, seg_path)
                 bpd_value = self.format_body_part_details_field(self.extract_vertebrae_from_discs_label(seg_path))
-
-            else: bpd_value = self.format_body_part_details_field(self.extract_vertebrae_from_segmentation(seg_path))
+            else:
+                bpd_value = self.format_body_part_details_field(self.extract_vertebrae_from_segmentation(seg_path))
 
             if bpd_value:
                 planned.append((json_path, sub_id, bpd_value))
@@ -246,9 +263,9 @@ class RegionLabelBodyPartDetails:
         return fields
 
     def handle_existing_body_part_detail_field(self, conflicts):
+        """Return the selected action for every sidecar with a conflicting value."""
         clustered_subjects = self.cluster_similar_body_part_details_field(conflicts=conflicts)
-        message = "Some subjects already have a BodyPartDetails field containing information. Here is a list of the sidecars that have the same BodyPartDetails field:\n \n"
-        answer = ""
+        actions = {path: "keep" for path, _, _ in conflicts}
 
         for field, subjects in clustered_subjects.items():
 
@@ -267,16 +284,22 @@ class RegionLabelBodyPartDetails:
                       " and mention the list of sidecars above ↑ \n \n")
 
             if not follow_body_part_details_convention(str_field):
-                answer = input("Do you want to overwrite the BodyPartDetails field of the sidecars listed above ? [y/n] \n" \
-                                "If you answered no because you think the current field is relevant, but you still want to add the computed field, " \
-                                "please make sur to open an issue at https://github.com/neuropoly/neuropoly-db to discuss how handle this field: ")
+                answer = input(
+                    "How should the BodyPartDetails field be handled for the sidecars listed above? "
+                    "[append/overwrite/keep] (default: append): "
+                ).strip().lower()
 
-                while not (answer == "y" or answer=="no"):
-                    answer = input("Please answer either by 'y' (if your answer is yes) or 'n' (if your answer is no): ")
+                while answer not in ("", "append", "overwrite", "keep"):
+                    answer = input(
+                        "Please answer 'append', 'overwrite', or 'keep' (default: append): "
+                    ).strip().lower()
 
-        if answer == "y":
-            for conflict in conflicts:
-                self.update_bids_sidecar(conflict[0], conflict[2])
+                action = answer or "append"
+                for path, existing_value, _ in conflicts:
+                    if existing_value == field:
+                        actions[path] = action
+
+        return actions
 
 def follow_body_part_details_convention(bodypartdetails: str):
     """
