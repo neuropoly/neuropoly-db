@@ -8,15 +8,21 @@ Usage:
 
 Options:
   --api-url URL       Neurobagel node/federation API base URL
-  --sex TERM          Sex SNOMED/controlled term, e.g. snomed:248153007
-  --min-age NUMBER    Minimum age
-  --max-age NUMBER    Maximum age
+  --graph NAME        Query only the graph/node with this name
+  --sex M|F|O|TERM    Sex code or SNOMED/controlled term
+  --min-age YEARS     Minimum age in years (fractional values are allowed, eg. 19.5 years)
+  --max-age YEARS     Maximum age in years (fractional values are allowed too)
   --output FILE       Output TSV (default: query-results.tsv)
   -h, --help          Show this message
+
+Use --graph with a federation API; NAME must match a name returned by its
+/nodes endpoint. Without any query filters or graph selection, the script
+prompts before querying all available datasets.
 USAGE
 }
 
 API_URL="${NB_API_URL:-https://api.neurobagel.org}"
+GRAPH=""
 SEX=""
 MIN_AGE=""
 MAX_AGE=""
@@ -25,6 +31,7 @@ OUTPUT="query-results.tsv"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --api-url) API_URL="$2"; shift 2 ;;
+    --graph) GRAPH="$2"; shift 2 ;;
     --sex) SEX="$2"; shift 2 ;;
     --min-age) MIN_AGE="$2"; shift 2 ;;
     --max-age) MAX_AGE="$2"; shift 2 ;;
@@ -37,31 +44,98 @@ done
 command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
 command -v python3 >/dev/null || { echo "python3 is required" >&2; exit 1; }
 
+case "$SEX" in
+  M|m) SEX="snomed:248153007" ;;
+  F|f) SEX="snomed:248152002" ;;
+  O|o) SEX="snomed:32570681000036106" ;;
+esac
+
 API_URL="${API_URL%/}"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 DATASETS_JSON="$TMP_DIR/datasets.json"
 SUBJECTS_JSON="$TMP_DIR/subjects.json"
 QUERY_JSON="$TMP_DIR/query.json"
+NODES_JSON="$TMP_DIR/nodes.json"
 
-python3 - "$QUERY_JSON" "$MIN_AGE" "$MAX_AGE" "$SEX" <<'PY'
+if [[ -z "$GRAPH" && -z "$SEX" && -z "$MIN_AGE" && -z "$MAX_AGE" ]]; then
+  prompt="You are about to query all datasets available in the Neurobagel node ${API_URL} and export their subject/session metadata. This will take a long time and use a large amount of disk space. Do you want to continue? [Y/n] "
+  if ! read -r -p "$prompt" response; then
+    echo "No confirmation received; cancelled." >&2
+    exit 1
+  fi
+  case "$response" in
+    ""|Y|y) ;;
+    *) echo "Cancelled."; exit 0 ;;
+  esac
+fi
+
+if [[ -n "$GRAPH" ]]; then
+  if ! curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors \
+      --connect-timeout 10 --max-time 120 -L \
+      "${API_URL}/nodes" > "$NODES_JSON"; then
+    echo "Neurobagel graph list request failed: ${API_URL}/nodes" >&2
+    exit 1
+  fi
+fi
+
+python3 - "$QUERY_JSON" "$NODES_JSON" "$MIN_AGE" "$MAX_AGE" "$SEX" "$GRAPH" <<'PY'
 import json
+import math
 import sys
 
-path, min_age, max_age, sex = sys.argv[1:]
+path, nodes_path, min_age, max_age, sex, graph = sys.argv[1:]
 query = {}
-if min_age:
-    query["min_age"] = float(min_age)
-if max_age:
-    query["max_age"] = float(max_age)
+
+def parse_age(value, option):
+    if not value:
+        return None
+    try:
+        age = float(value)
+    except ValueError:
+        raise SystemExit(f"{option} must be a number of years: {value}")
+    if not math.isfinite(age) or age < 0:
+        raise SystemExit(f"{option} must be a finite, non-negative age in years")
+    return age
+
+minimum = parse_age(min_age, "--min-age")
+maximum = parse_age(max_age, "--max-age")
+if minimum is not None and maximum is not None and minimum > maximum:
+    raise SystemExit("--min-age cannot be greater than --max-age")
+if minimum is not None:
+    query["min_age"] = minimum
+if maximum is not None:
+    query["max_age"] = maximum
 if sex:
     query["sex"] = sex
+if graph:
+    with open(nodes_path, encoding="utf-8") as f:
+        nodes = json.load(f)
+    if not isinstance(nodes, list):
+        raise SystemExit("Unexpected Neurobagel /nodes response: expected a JSON array")
+    matching_nodes = [
+        node for node in nodes
+        if isinstance(node, dict) and node.get("NodeName") == graph
+    ]
+    if not matching_nodes:
+        available = [
+            str(node["NodeName"]) for node in nodes
+            if isinstance(node, dict) and node.get("NodeName")
+        ]
+        raise SystemExit(
+            f"Graph/node not found: {graph}. Available names: "
+            + (", ".join(available) if available else "(none)")
+        )
+    api_url = matching_nodes[0].get("ApiURL")
+    if not api_url:
+        raise SystemExit(f"Graph/node {graph} has no API URL")
+    query["nodes"] = [{"node_url": api_url}]
 
 with open(path, "w", encoding="utf-8") as f:
-    json.dump(query, f)
+    json.dump(query, f, allow_nan=False)
 PY
 
-# Neurobagel current API exposes these operations as POST requests.
+# Neurobagel current API exposes these operations as POST requests
 if ! curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors \
     --connect-timeout 10 --max-time 120 -L --post301 \
     -X POST -H 'accept: application/json' -H 'content-type: application/json' \
