@@ -43,10 +43,10 @@ VERTEBRAL_LEVELS = (
 _LEVEL_RANK = {level: rank for rank, level in enumerate(VERTEBRAL_LEVELS)}
 
 class RegionLabelBodyPartDetails:
-    def __init__(self, dataset_path, label_map=None, run_tss=False):
+    def __init__(self, dataset_path, label_map=None, run_dli=False):
         self.dataset_path = dataset_path
         self.sub_nb = self.count_subjects(self.dataset_path)
-        self.run_tss = run_tss
+        self.run_dli = run_dli
         self.label_map = label_map
 
     @staticmethod
@@ -178,10 +178,10 @@ class RegionLabelBodyPartDetails:
             seg_path = bids_path / "derivatives" / "labels" / sub_id / "anat" / seg_filename  # retrieve the segmentation path of the subject, where the labels are stored
 
             if not seg_path.exists():
-                if not self.run_tss:
+                if not self.run_dli:
                     print(
                         f"WARNING: no segmentation found for {img_path}; skipping it. "
-                        "Add the segmentation or use --run-totalspineseg."
+                        "Add the segmentation or use --run-discslabel_inference to get the vertebral labels."
                     )
                     continue
 
@@ -263,7 +263,7 @@ class RegionLabelBodyPartDetails:
         return fields
 
     def handle_existing_body_part_detail_field(self, conflicts):
-        """Return the selected action for every sidecar with a conflicting value."""
+        """Return the selected action for every sidecar with a conflicting value"""
         clustered_subjects = self.cluster_similar_body_part_details_field(conflicts=conflicts)
         actions = {path: "keep" for path, _, _ in conflicts}
 
@@ -280,7 +280,7 @@ class RegionLabelBodyPartDetails:
 
             if follow_body_part_details_convention(str_field):
                 print("ATTENTION POINT: the current labels are valid according to the convention but differ from the generated one." \
-                      " This may be due to segmentation tools that generate different labels, please open an issue at https://github.com/neuropoly/neuropoly-db," \
+                      " This may be due to label generation tools that generate different labels, please open an issue at https://github.com/neuropoly/neuropoly-db," \
                       " and mention the list of sidecars above ↑ \n \n")
 
             if not follow_body_part_details_convention(str_field):
@@ -290,9 +290,7 @@ class RegionLabelBodyPartDetails:
                 ).strip().lower()
 
                 while answer not in ("", "append", "overwrite", "keep"):
-                    answer = input(
-                        "Please answer 'append', 'overwrite', or 'keep' (default: append): "
-                    ).strip().lower()
+                    answer = input("Please answer 'append', 'overwrite', or 'keep' (default: append): ").strip().lower()
 
                 action = answer or "append"
                 for path, existing_value, _ in conflicts:
@@ -356,7 +354,7 @@ def run_labelling(display_stats=False):
 
     parser = argparse.ArgumentParser(description="Write vertebral coverage into BodyPartDetails of each sidecar")
     parser.add_argument("dataset_path", help="path to a locally downloaded BIDS dataset")
-    parser.add_argument("--run-totalspineseg", action="store_true", help="generate missing segmentations with TotalSpineSeg (slow, needs a lot of memory)")
+    parser.add_argument("--run_discslabel_inference", action="store_true", help="generate missing segmentations with TotalSpineSeg (slow, needs a lot of memory)")
     parser.add_argument("--label-map", "--label_map", type=load_label_mapping, help="path to a label map in JSON format for existing region labels")
 
     args = parser.parse_args()
@@ -364,7 +362,7 @@ def run_labelling(display_stats=False):
     if not Path(args.dataset_path).is_dir():
         parser.error(f"{args.dataset_path} is not a directory")
 
-    annotation = RegionLabelBodyPartDetails(dataset_path=args.dataset_path, label_map=args.label_map, run_tss=args.run_totalspineseg)
+    annotation = RegionLabelBodyPartDetails(dataset_path=args.dataset_path, label_map=args.label_map, run_dli=args.run_discslabel_inference)
     
     annotation.process_dataset()
 
