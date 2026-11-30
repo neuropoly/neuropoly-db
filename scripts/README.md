@@ -46,7 +46,7 @@ Query, download and validate in one command:
 
 ```bash
 python3 scripts/validate_neurobagel_download.py \
-  --api-url <NEUROPOLY_API_URL> \
+  --api-url data.neuro.polymtl.ca/api/v1 \
   --sex F --min-age 18 --max-age 30 \
   --output-dir downloads \
   --no-verify-ssl
@@ -104,7 +104,7 @@ Run the query first, without downloading anything:
 
 ```bash
 scripts/query_neurobagel.sh \
-  --api-url <NEUROPOLY_API_URL> \
+  --api-url data.neuro.polymtl.ca/api/v1 \
   --sex F --min-age 18 --max-age 30 \
   --output query-results.tsv
 ```
@@ -162,7 +162,7 @@ Once you are comfortable with the steps, the whole pipeline runs in one command:
 
 ```bash
 python3 scripts/validate_neurobagel_download.py \
-  --api-url <NEUROPOLY_API_URL> \
+  --api-url data.neuro.polymtl.ca/api/v1 \
   --sex F --min-age 18 --max-age 30 \
   --output-dir downloads \
   --no-verify-ssl
