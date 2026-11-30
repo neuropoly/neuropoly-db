@@ -110,8 +110,10 @@ class RegionLabelBodyPartDetails:
 
     def update_bids_sidecar(self, json_path, body_part_details):
         """
-        Update the sidecar with the BodyPartDetail annotation
-        Actual problem: may overwrite the previous BPD field
+        Write ``body_part_details`` to the BodyPartDetails field of a sidecar.
+
+        Conflict resolution is handled by ``process_dataset`` before this method
+        is called
         """
 
         json_path = Path(json_path)
@@ -132,8 +134,12 @@ class RegionLabelBodyPartDetails:
 
     def process_dataset(self):
         """
-        Process the whole dataset by reading every label and inject them into the BodyPartDetails field of the sidecar
-        If the dataset contains no label, the function asks the TotalSpineSeg tool to generate the annotations
+        Process labels for every image and write their vertebral coverage to the
+        matching BodyPartDetails sidecar field.
+
+        Existing conflicting values are handled per group with the ``append``,
+        ``overwrite``, or ``keep`` action. Images without a segmentation are
+        skipped, unless ``--run-discslabel_inference`` is enabled.
         """
 
         planned = self.plan_dataset()
@@ -159,7 +165,11 @@ class RegionLabelBodyPartDetails:
 
     def plan_dataset(self):
         """
-        Compute (json_path, sub_id, bpd_value) for every image. No writing
+        Compute (json_path, sub_id, bpd_value) for every image without writing.
+
+        Images without a segmentation are skipped with a warning unless
+        ``run_dli`` is enabled, in which case discslabel_inference produces the
+        vertebral labels.
 
         json_path:  path to the sidecar file
         sub_id:     id of the current subject 
@@ -197,7 +207,8 @@ class RegionLabelBodyPartDetails:
 
     def find_conflicts(self, planned):
         """
-        Search already existing BodyPartDetails field in the dataset to raise an error and avoid overwriting it
+        Return sidecars whose existing BodyPartDetails value differs from the
+        computed value, so that the user can choose how to handle each group.
         """
         conflicts = []
         for path, sidecar, new_value in planned:
@@ -263,7 +274,9 @@ class RegionLabelBodyPartDetails:
         return fields
 
     def handle_existing_body_part_detail_field(self, conflicts):
-        """Return the selected action for every sidecar with a conflicting value"""
+        """
+        Return the selected action for every sidecar with a conflicting value
+        """
         clustered_subjects = self.cluster_similar_body_part_details_field(conflicts=conflicts)
         actions = {path: "keep" for path, _, _ in conflicts}
 

@@ -175,7 +175,7 @@ How should the BodyPartDetails field be handled for the sidecars listed above? [
 ### Labels known limitations
 
 - Session folders (`sub-*/ses-*/anat/`) are not read.
-- Images without a segmentation are skipped with a warning, unless `--run-totalspineseg` is used.
+- Images without a segmentation are skipped with a warning, unless `--run-discslabel_inference` is used.
 - With the default map, the `sacrum` label is ignored, because the check on names is case-sensitive. The `L6` and `L7` labels are kept, and produce values outside the convention.
 - `--run-discslabel_inference` runs `discslabel_inference`, not a full segmentation pipeline
 - Do not cover brain and brainstem regions
