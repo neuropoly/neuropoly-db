@@ -139,7 +139,7 @@ class RegionLabelBodyPartDetails:
 
         Existing conflicting values are handled per group with the ``append``,
         ``overwrite``, or ``keep`` action. Images without a segmentation are
-        skipped, unless ``--run-discslabel_inference`` is enabled.
+        skipped, unless ``--run-discslabel-inference`` is enabled.
         """
 
         planned = self.plan_dataset()
@@ -191,7 +191,7 @@ class RegionLabelBodyPartDetails:
                 if not self.run_dli:
                     print(
                         f"WARNING: no segmentation found for {img_path}; skipping it. "
-                        "Add the segmentation or use --run-discslabel_inference to get the vertebral labels."
+                        "Add the segmentation or use --run-discslabel-inference to get the vertebral labels."
                     )
                     continue
 
@@ -367,7 +367,7 @@ def run_labelling(display_stats=False):
 
     parser = argparse.ArgumentParser(description="Write vertebral coverage into BodyPartDetails of each sidecar")
     parser.add_argument("dataset_path", help="path to a locally downloaded BIDS dataset")
-    parser.add_argument("--run_discslabel_inference", action="store_true", help="generate missing segmentations with TotalSpineSeg (slow, needs a lot of memory)")
+    parser.add_argument("--run-discslabel-inference", action="store_true", help="infer vertebral coverage for images without an existing segmentation (slow, needs a lot of memory)")
     parser.add_argument("--label-map", "--label_map", type=load_label_mapping, help="path to a label map in JSON format for existing region labels")
 
     args = parser.parse_args()
