@@ -40,14 +40,29 @@ Neurobagel API ──(query_neurobagel.sh)──> neurobagel-query.tsv
 
 Both scripts must stay in the same directory: the validator locates `query_neurobagel.sh` next to itself.
 
+> [!NOTE]
+> The NeuroPoly NeuroBagel node is available through
+> `https://data.neuro.polymtl.ca/bagel/?node=NeuroPoly`. It cannot currently be
+> queried with these command-line scripts because it requires GitHub OAuth and
+> the scripts do not yet support authenticated API requests. Run the query in
+> the web interface, export its TSV, then pass it to the validator with
+> `--query-tsv`.
+
+> [!WARNING]
+> Until command-line access to the NeuroPoly node is implemented, **do not run
+> the validator without `--query-tsv`**. It falls back to the public API, whose
+> results can cover a much larger cohort and trigger a long, unintended
+> download. Export a deliberately scoped cohort from the NeuroPoly web
+> interface first.
+
 ### Validation quick start
 
-Query, download and validate in one command:
+Export a scoped query TSV from the NeuroPoly web interface, then download and
+validate it:
 
 ```bash
 python3 scripts/validate_neurobagel_download.py \
-  --api-url data.neuro.polymtl.ca/api/v1 \
-  --sex F --min-age 18 --max-age 30 \
+  --query-tsv path/to/neurobagel-query.tsv \
   --output-dir downloads \
   --no-verify-ssl
 ```
@@ -98,13 +113,16 @@ Use at least one filter or `--graph`. A query without any of them targets every 
 
 For the sex, `M` is for "male", `F` is for "female" and `O` is for "other". Maximum and minimum age are in years and decimal values are accepted (eg. 17.75 is valid for 17 years and 9 months). 
 
-#### Step 2: Run the query alone
+#### Step 2: Run the query alone (non-NeuroPoly API only)
+
+Do not use this step for the NeuroPoly node until command-line OAuth support is
+available. Use the NeuroPoly web interface to export the TSV, then continue at
+[Step 3](#step-3-inspect-the-result).
 
 Run the query first, without downloading anything:
 
 ```bash
 scripts/query_neurobagel.sh \
-  --api-url data.neuro.polymtl.ca/api/v1 \
   --sex F --min-age 18 --max-age 30 \
   --output query-results.tsv
 ```
@@ -158,17 +176,10 @@ python3 scripts/validate_neurobagel_download.py \
 
 #### Step 7 (alternative method): Do everything in one command
 
-Once you are comfortable with the steps, the whole pipeline runs in one command:
-
-```bash
-python3 scripts/validate_neurobagel_download.py \
-  --api-url data.neuro.polymtl.ca/api/v1 \
-  --sex F --min-age 18 --max-age 30 \
-  --output-dir downloads \
-  --no-verify-ssl
-```
-
-Note: This method is faster, but if an error appears, it is harder to find out which stage failed (query, download or validation). If an error appears, go back to steps 2 to 6 to run the stages one at a time. The query TSV is saved as `downloads/neurobagel-query.tsv`, so you can re-run only the validation with `--skip-download`.
+This shortcut is not available for the NeuroPoly node yet: it would query the
+public API instead of the GitHub-OAuth-protected NeuroPoly node, potentially
+producing a very large download. Use the `--query-tsv` workflow above until
+command-line OAuth support is implemented.
 
 ### `query_neurobagel.sh`
 
