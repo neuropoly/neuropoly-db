@@ -6,6 +6,7 @@ Helper scripts of the NeuroPoly database tools. Each script (or group of scripts
 |---|---|---|
 | [npdb download validation](#npdb-downloadvalidation-script-step-by-step-guide) | `query_neurobagel.sh`, `validate_neurobagel_download.py` | Query Neurobagel, run `npdb download`, and check that the downloaded data matches the query |
 | [Region labeling](#labels-step-by-step-guide) | `region_label_injection.py` | Read segmentation, and format the `BodyPartDetails` field in the sidecars. If no segmentation is available, calls the [`discslabel_inference`](https://github.com/ivadomed/discs-labeling-multicontrast) CLI to generate the discs labels |
+| [Testing pipeline](#how-to-test)| Both scripts above | Get a step by step guided pipeline to test both scripts |
 
 ---
 
@@ -238,7 +239,7 @@ Before testing, make sure you have followed every [requirement step](#testing-pr
 
 For this, you can follow the [5 steps](#npdb-downloadvalidation-script-step-by-step-guide) detailled above: they will guide you through the validation pipeline.
 
-![Diagram of the NeuroBagel download validation pipeline](images/npdb-download-validation-pipeline.png)
+<a href="images/npdb-download-validation-pipeline.png"><img src="images/npdb-download-validation-pipeline.png" alt="Diagram of the NeuroBagel download validation pipeline" width="100%"></a>
 
 ### Testing step-by-step pipeline: region labeling script
 
@@ -246,4 +247,4 @@ Before testing, make sure you have followed every [requirement step](#testing-pr
 
 To test the script, you can follow the [5 steps](#labels-step-by-step-guide) detailled above. [Step 5](#step-5-check-the-result) will be the validation step to check that your tests passed. 
 
-![Diagram of the region labeling pipeline](images/region-labeling-pipeline.png)
+<a href="images/region-labeling-pipeline.png"><img src="images/region-labeling-pipeline.png" alt="Diagram of the region labeling pipeline" width="100%"></a>
