@@ -209,3 +209,41 @@ The default map is the [TotalSpineSeg label map](https://github.com/neuropoly/to
 ```
 
 An entry counts as a vertebra when its name starts with an uppercase `C`, `T`, `L` or `S`, contains no `-` (intervertebral discs are ignored) and is neither `SC` nor `CSF`. A custom map replaces the default map entirely.
+
+## How to test
+
+### Testing prerequisites
+
+To test both scripts, please do the following tasks on your computer before:
+
+- If this is not already done, clone the [neuropoly-db](https://github.com/neuropoly/neuropoly-db) repository and configure an uv environment as explained in the repository main [documentation](https://github.com/neuropoly/neuropoly-db/blob/main/README.md). 
+- Make sure to have Python 3.12+ and `curl` installed in this environment. `curl` is only necessary for the download validation script 
+- If you test the region labeling script, in this `uv` environment, install the `discslabel_inference` executable/CLI by following the steps detailed in the repository [documentation](https://github.com/ivadomed/discs-labeling-multicontrast/blob/main/README.md) (you can skip this installation if you are only testing the download validation script)
+- You can check that everything is well installed by running the following command in the terminal at the repository root (if they run without error you’re all good): 
+```
+uv --version
+uv run python --version
+uv run npdb --help
+curl --version # only for the download validation script
+uv run discslabel_inference --help # only for region labeling script
+```
+- Download two spine MRI BIDS datasets, they will be used to test the region labeling script (you can skip this step if you only test the download validation script):
+   - [whole-spine](https://openneuro.org/datasets/ds005616/versions/1.1.2/download) (because it already contains a segmentation so it covers this case) , make sure to have enough space on your SSD, the dataset is 10GB large
+   - another random dataset that doesn’t have a segmentation (for example [this one](https://openneuro.org/datasets/ds007067/versions/4.0.0/download#), that takes ~4GB and contains no segmentation, so it covers our second case). Before downloading datasets, please make sure they follow the [correct structure](https://github.com/neuropoly/neuropoly-db/tree/main/scripts#labels-step-by-step-guide).
+- Place yourself into this branch (`mp-fixing-documentation`) which is primarily made for the doc fixings
+
+### Testing step-by-step pipeline: `npdb download` validation script
+
+Before testing, make sure you have followed every [requirement step](#testing-prerequisites).
+
+For this, you can follow the [5 steps](#npdb-downloadvalidation-script-step-by-step-guide) detailled above: they will guide you through the validation pipeline.
+
+![Diagram of the NeuroBagel download validation pipeline](images/npdb-download-validation-pipeline.png)
+
+### Testing step-by-step pipeline: region labeling script
+
+Before testing, make sure you have followed every [requirement step](#testing-prerequisites) that are necessary for this script. 
+
+To test the script, you can follow the [5 steps](#labels-step-by-step-guide) detailled above. [Step 5](#step-5-check-the-result) will be the validation step to check that your tests passed. 
+
+![Diagram of the region labeling pipeline](images/region-labeling-pipeline.png)
