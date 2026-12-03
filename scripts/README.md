@@ -9,10 +9,10 @@ Helper scripts of the NeuroPoly database tools. Each script (or group of scripts
 
 ---
 
-This guide takes you from an empty terminal to a downloaded and validated cohort using Neurobagel, `npdb` and the `validate_neurobagel_download.py` script.
-
 
 ## `npdb download`validation script step-by-step guide
+
+This guide takes you from an empty terminal to a downloaded and validated cohort using Neurobagel, `npdb` and the `validate_neurobagel_download.py` script.
 
 #### Validation prerequisites
 

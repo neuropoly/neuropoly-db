@@ -1,6 +1,6 @@
 ## npdb download validation
 
-These scripts check `npdb download` against what Neurobagel says should be downloaded.
+These scripts query the Neurobagel API from query filters (for the moment sex and age) on a given Neurobagel node, then call `npdb download` to download locally these datasets and finally checks that the downloaded data match the query results. 
 
 | Script | Role |
 |---|---|
@@ -26,7 +26,7 @@ Neurobagel API ──(query_neurobagel.sh)──> neurobagel-query.tsv
 
 - `bash`, `curl`, `python3` (3.9+, the validator uses `list[str]` type hints)
 - [`uv`](https://docs.astral.sh/uv/), used by the validator to run `npdb download`
-- VPN (or on-premises access) and a configured NeuroGitea account, see the [prerequisites](#validation-prerequisites)
+- VPN (or on-premises access) and a configured NeuroGitea account, see the [prerequisites](https://github.com/neuropoly/neuropoly-db/blob/main/README.md#installation)
 
 Both scripts must stay in the same directory: the validator locates `query_neurobagel.sh` next to itself.
 
@@ -47,11 +47,10 @@ Both scripts must stay in the same directory: the validator locates `query_neuro
 
 ### Validation quick start
 
-Export a scoped query TSV from the NeuroPoly web interface, then download and
-validate it:
+Export a scoped query TSV from the Neurobagel query tool web interface (see [tutorial](https://github.com/neuropoly/neuropoly-db/blob/main/docs/npdb/download/guides/neurobagel_query.md)), then download and validate it at the repository root:
 
 ```bash
-python3 scripts/validate_neurobagel_download.py \
+uv run python scripts/validate_neurobagel_download.py \
   --query-tsv path/to/neurobagel-query.tsv \
   --output-dir downloads \
 ```
