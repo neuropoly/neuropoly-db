@@ -239,7 +239,7 @@ Before testing, make sure you have followed every [requirement step](#testing-pr
 
 For this, you can follow the [5 steps](#npdb-downloadvalidation-script-step-by-step-guide) detailled above: they will guide you through the validation pipeline.
 
-<a href="images/npdb-download-validation-pipeline.png"><img src="images/npdb-download-validation-pipeline.png" alt="Diagram of the NeuroBagel download validation pipeline" width="100%"></a>
+<a href="images/npdb-download-validation-pipeline.png"><img src="images/npdb-download-validation-pipeline.png" alt="Diagram of the NeuroBagel download validation pipeline" width="50%"></a>
 
 ### Testing step-by-step pipeline: region labeling script
 
@@ -247,4 +247,4 @@ Before testing, make sure you have followed every [requirement step](#testing-pr
 
 To test the script, you can follow the [5 steps](#labels-step-by-step-guide) detailled above. [Step 5](#step-5-check-the-result) will be the validation step to check that your tests passed. 
 
-<a href="images/region-labeling-pipeline.png"><img src="images/region-labeling-pipeline.png" alt="Diagram of the region labeling pipeline" width="100%"></a>
+<a href="images/region-labeling-pipeline.png"><img src="images/region-labeling-pipeline.png" alt="Diagram of the region labeling pipeline" width="50%"></a>
