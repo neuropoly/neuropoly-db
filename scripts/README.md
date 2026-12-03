@@ -4,8 +4,8 @@ Helper scripts of the NeuroPoly database tools. Each script (or group of scripts
 
 | Section | Scripts | Purpose |
 |---|---|---|
-| [npdb download validation](#npdb-download-validation) | `query_neurobagel.sh`, `validate_neurobagel_download.py` | Query Neurobagel, run `npdb download`, and check that the downloaded data matches the query |
-| [Region labeling](#Labels step-by-step guide) | `region_label_injection.py` | Read segmentation, and format the `BodyPartDetails` field in the sidecars. If no segmentation is available, calls the [`discslabel_inference`](https://github.com/ivadomed/discs-labeling-multicontrast) CLI to generate the discs labels |
+| [npdb download validation](#npdb-downloadvalidation-script-step-by-step-guide) | `query_neurobagel.sh`, `validate_neurobagel_download.py` | Query Neurobagel, run `npdb download`, and check that the downloaded data matches the query |
+| [Region labeling](#labels-step-by-step-guide) | `region_label_injection.py` | Read segmentation, and format the `BodyPartDetails` field in the sidecars. If no segmentation is available, calls the [`discslabel_inference`](https://github.com/ivadomed/discs-labeling-multicontrast) CLI to generate the discs labels |
 
 ---
 
