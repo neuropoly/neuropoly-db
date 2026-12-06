@@ -1,25 +1,20 @@
-# NeuroPoly-DB scripts
+# `npdb download`validation script user guide
 
-Helper scripts of the NeuroPoly database tools. Each script (or group of scripts) has its own section below.
+This guide is intended for developers who use or contribute to `npdb download`, the tool for retrieving and downloading BIDS datasets from a Neurobagel server (such as the NeuroPoly Neurobagel node). It presents a validation script that checks whether a download is complete and matches the original dataset, and explains how to run it. Use it after modifying the tool, or at any time when you wish to ensure that a download has gone as expected. To find out more about `npdb download` or the technical specifications of this script, see [this documentation](../docs/npdb/download/).
 
-| Section | Scripts | Purpose |
-|---|---|---|
-| [npdb download validation](#npdb-downloadvalidation-script-step-by-step-guide) | `query_neurobagel.sh`, `validate_neurobagel_download.py` | Query Neurobagel, run `npdb download`, and check that the downloaded data matches the query |
-| [Region labeling](#labels-step-by-step-guide) | `region_label_injection.py` | Read segmentation, and format the `BodyPartDetails` field in the sidecars. If no segmentation is available, calls the [`discslabel_inference`](https://github.com/ivadomed/discs-labeling-multicontrast) CLI to generate the discs labels |
-
----
-
-
-## `npdb download`validation script step-by-step guide
-
-This guide takes you from an empty terminal to a downloaded and validated cohort using Neurobagel, `npdb` and the `validate_neurobagel_download.py` script.
+```mermaid
+flowchart TD
+    A["Search the database, as in the web interface"] --> B["Save the search results as a table"]
+    B --> C["Download the matching data with npdb download"]
+    C --> D["Check that the downloaded data matches the table"]
+```
 
 #### Validation prerequisites
 
 > [!IMPORTANT]
 > You need to be on-premises at the lab or behind the VPN, and to set up your [NeuroGitea](https://data.neuro.polymtl.ca) account for automated access, following [these instructions](../docs/neurogitea/account.md#neurogitea-account-setup).
 
-Check that the tools are available, from the root of the repository:
+This guide assume every installation requirement are already satisfied. To verify this, you can run the following command:
 
 ```bash
 curl --version
@@ -28,7 +23,7 @@ uv run python --version
 uv run npdb --help
 ```
 
-All four commands must print something without error. Refer to the [installation documentation](../docs/npdb/install.md) if any command fails.
+If this runs without error, you're all good ! Else for the environment configuration, please refer to [this documentation](../docs/npdb/install.md)
 
 #### Step 1: Define your cohort and run the query
 
@@ -36,16 +31,24 @@ You have two possibilities:
 
 ##### Step 1a: query Neurobagel via the CLI
 
-Use the query script `scripts/query_neurobagel.sh` to download a TSV query result from Neurobagel via the command line. The table below presents the filters available to subset the result, using for example an age range or sex.
+Use the query script `scripts/query_neurobagel.sh` to download a TSV query result from Neurobagel via the command line (this will not download the datasets returned by the query):
+
+``` bash
+scripts/query_neurobagel.sh [options]
+```
+
+The table below presents the options available to run the query, using for example an age range or sex.
 
 | Filter | Option | Example |
 |---|---|---|
 | Sex | `--sex M`, `--sex F` or `--sex O` | `--sex F` |
 | Minimum age (years, decimal values are accepted) | `--min-age` | `--min-age 18` |
 | Maximum age (years, decimal values are accepted) | `--max-age` | `--max-age 30` |
+| Neurobagel API url | `--api-url` | `--api-url "https://query.neurobagel.org/" |
+| Output query results (TSV file), default: `query_results.tsv` | `--output` | `--output query-results.tsv` |
 | Graph (or node name) | `--graph` | `--graph NeuroPoly` |
 
-Run the query first, without downloading anything, for example:
+For example:
 
 ```bash
 scripts/query_neurobagel.sh \
@@ -63,12 +66,12 @@ If `<n>` is 0, loosen the filters before going further.
 
 ##### Step 1b: query Neurobagel via the web interface
 
-Refers to the [existing documentation](https://neurobagel.org/user_guide/query_tool/) to get a guide on how to query Neurobagel via the web interface.
+Refers to this [documentation](../docs/npdb/download/guides/neurobagel_query.md) to get a guide on how to query Neurobagel using the web interface.
 
 Then once your query done, you can download the `.tsv` file of the dataset of interest and go to the next step.
 
 ##### Recommendations
-- When using a federation API, always define a `--graph` to explore, else the query targets all dataset available in public nodes as well and takes a long time.
+- When using a federation API (`--api-url`), always define a `--graph` to explore, else the query targets all dataset available in public nodes as well and takes a long time.
 - For the sex, `M` is for "male", `F` is for "female" and `O` is for "other".
 - Maximum and minimum age are in years and decimal values are accepted (eg. 17.75 is valid for 17 years and 9 months). 
 - Do not use step 1a for the NeuroPoly node until command-line OAuth support is available. Use the [NeuroPoly web interface](https://data.neuro.polymtl.ca/bagel/?node=NeuroPoly) (you must be connected on the VPN) to export the TSV (refers to the step 1b), then continue at [Step 2](#step-2-inspect-the-result).
@@ -84,7 +87,21 @@ The second command lists the datasets that will be downloaded. Check that the li
 
 #### Step 3: Download and validate
 
-Use the validation script `scripts/validate_neurobagel_download.py` with your TSV query result from step 1 to download the data and validate it:
+Use the validation script `scripts/validate_neurobagel_download.py` with your TSV query result from step 1 to download the data and validate it. You must provide the query results (tsv file) you got at step 1:
+
+```bash
+uv run python scripts/validate_neurobagel_download.py [options]
+```
+
+Here is the list of useful options for this step:
+
+| Option | Mandatory ? | Description |
+|---|---|---|
+| `--query-tsv` | Yes | Provide the path to your query results (must be a TSV file, obtained at [step 1](#step-1-define-your-cohort-and-run-the-query)) |
+| `--output-dir` | Yes | Provide the directory where the datasets will be downloaded. Please provide an empty directory for each run, else validation will fail because of unexpected data (`Unexpected subjects` errors) |
+| `--no-verify-ssl` | No | Sometimes necessary, especially when the datasets you're about to download are hosted on NeuroData. For more details about this option, please refer to [this documentation](../docs/npdb/download/extended.md) | 
+
+For example:
 
 ```bash
 uv run python scripts/validate_neurobagel_download.py \
@@ -93,20 +110,19 @@ uv run python scripts/validate_neurobagel_download.py \
 ```
 
 The script prints each command it runs (lines starting with `+`), including `uv run npdb download ...`, then runs the validation.
-Use a new, empty `--output-dir` for each run. Data left from a previous run triggers `Unexpected subjects` errors.
 
 #### Step 4: Read the verdict
 
 - `DOWNLOAD VALIDATION OK: <n> subject(s), <m> dataset(s)`: every expected subject is on disk and sex and age match. You are done.
-- `DOWNLOAD VALIDATION FAILED`: each following line starting with `-` is one error. See the [troubleshooting table](#validation-troubleshooting) for the usual causes.
+- `DOWNLOAD VALIDATION FAILED`: each following line starting with `-` is one error. See the [troubleshooting table](#validation-troubleshooting) in the technical documentation for the usual causes.
 
-#### Step 5: Validate again without downloading
+ Validate again without downloading
 
-After fixing a problem by hand (for instance re-downloading one dataset), re-run only the validation:
-
-```bash
-uv run python scripts/validate_neurobagel_download.py \
-  --query-tsv query-results.tsv \
-  --output-dir downloads \
-  --skip-download
-```
+> [!NOTE] 
+> If any validation failed, after fixing a problem by hand (for instance re-downloading one dataset), re-run only the validation (using the argument `--skip-download`):
+> ```bash
+> uv run python scripts/validate_neurobagel_download.py \
+>  --query-tsv query-results.tsv \
+>  --output-dir downloads \
+>  --skip-download
+> ```

@@ -1,8 +1,8 @@
 # Labels step-by-step guide
 
-This guide is intended for users who wish to include labels in spine BIDS datasets indicating the vertebral coverage of the images. The labels will be generated in the ‘BodyPartDetails’ field of the sidecar files associated with each image. For the convention used, please refer to this [document](../bodypartdetails_establishement.md). 
+This guide is intended for users who wish to include labels in spine BIDS datasets indicating the vertebral coverage of the images. The labels will be generated in the ‘BodyPartDetails’ field of the sidecar files associated with each image. For the convention used, please refer to this [document](../convention.md). 
 
-This documentation is a user guide that will take you from a locally downloaded BIDS dataset to sidecars annotated with `BodyPartDetails`. For the developpers interested in the processing details and limitations of the code, see the [technical reference](../extended.md). The overall labeling pipeline can be summarized as following:
+This documentation is a user guide that will take you from a locally downloaded BIDS dataset to sidecars annotated with `BodyPartDetails`. For the developpers interested in the processing details and limitations of the code, see the [technical reference](../technical.md). The overall labeling pipeline can be summarized as following:
 
 ``` mermaid
 flowchart TD
@@ -28,7 +28,7 @@ uv run npdb --help
 uv run discslabel_inference --help # only for region labeling script
 ```
 
-If this runs without error, you're all good ! Else for the environment configuration, please refer to [this documentation](../extended.md/#environment-configuration).
+If this runs without error, you're all good ! Else for the environment configuration, please refer to [this documentation](../technical.md/#environment-configuration).
 
 > [!WARNING]
 > The script rewrites the `.json` sidecars of the dataset. Work on a copy, or make sure you can revert the changes (for a git repository, `git diff` shows exactly what changed and `git restore` undoes it).
@@ -81,7 +81,7 @@ uv run python scripts/region_label_injection.py <dataset_path> [options]
 
 ##### Answer the prompts, if any
 
-When an existing `BodyPartDetails` differs from the computed value, a valid existing value is reported but left unchanged. A non-conforming value triggers a prompt to append, overwrite, or keep it. Pressing Enter selects `append`. The detailled handling of such situation is explained in the developper doc: cf. [existing-field handling](../extended.md/#labels-existing-field-handling) for details.
+When an existing `BodyPartDetails` differs from the computed value, a valid existing value is reported but left unchanged. A non-conforming value triggers a prompt to append, overwrite, or keep it. Pressing Enter selects `append`. The detailled handling of such situation is explained in the developper doc: cf. [existing-field handling](../technical.md/#labels-existing-field-handling) for details.
 
 #### Step 4: Check the result
 

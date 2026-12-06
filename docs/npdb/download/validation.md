@@ -1,4 +1,6 @@
-## npdb download validation
+# `npdb download` validation
+
+This documentation is intended for developers who wish to obtain technical specifications for the `npdb download` validation script, including [installation requirements](#validation-requirements), the validation procedure, etc. For a comprehensive user guide, please refer to [this](../../../scripts/README.md) documentation.
 
 These scripts query the Neurobagel API from query filters (for the moment sex and age) on a given Neurobagel node, then call `npdb download` to download locally these datasets and finally checks that the downloaded data match the query results. 
 
@@ -22,11 +24,37 @@ Neurobagel API ──(query_neurobagel.sh)──> neurobagel-query.tsv
                                     exit 0 (OK) / exit 1 (FAILED)
 ```
 
+``` mermaid
+flowchart TD
+    subgraph G[" "]
+        A["API call (get a json file)"] --> B["Convert this json file into a tsv (same format as the tsv returned by the NB query tool web interface)"]
+    end
+    B --> C["Send this TSV file to npdb download, which downloads the records from the dataset that meet our search criteria"]
+    C --> D["Validation of downloaded data by comparing it with the TSV file"]
+```
+
 ### Validation requirements
 
-- `bash`, `curl`, `python3` (3.9+, the validator uses `list[str]` type hints)
-- [`uv`](https://docs.astral.sh/uv/), used by the validator to run `npdb download`
-- VPN (or on-premises access) and a configured NeuroGitea account, see the [prerequisites](https://github.com/neuropoly/neuropoly-db/blob/main/README.md#installation)
+Follow the [general repository instructions](../../../README.md) to configure the `uv` environment.
+
+Then, the following requirements are necessary:
+- `bash`, `curl`, `python3` (3.9+), `npdb`
+- VPN (or on-premises access) and a configured NeuroGitea account, see the [prerequisites](../../../README.md/#prerequisites)
+
+You can verify if you have these requirements already satisfied by running this command in your terminal:
+```bash
+uv --version
+uv run python --version
+uv run npdb --help
+uv run curl --version
+```
+
+If all these commands run without any errors, everything is fine. Otherwise, for any missing installations, please follow the instructions below:
+
+- to install `uv`, please refers to [this documentation](https://docs.astral.sh/uv/getting-started/installation/)
+- to install `python`, run this command in your `uv` environment: `uv pip install python`
+- to install `npdb`, please refer to the [repository main documentation](../../../README.md)
+- `curl` should be already installed on macOS and Windows 10/11, on Debian or Ubuntu (Linux), run `sudo apt install curl`
 
 Both scripts must stay in the same directory: the validator locates `query_neurobagel.sh` next to itself.
 
@@ -47,7 +75,7 @@ Both scripts must stay in the same directory: the validator locates `query_neuro
 
 ### Validation quick start
 
-Export a scoped query TSV from the Neurobagel query tool web interface (see [tutorial](https://github.com/neuropoly/neuropoly-db/blob/main/docs/npdb/download/guides/neurobagel_query.md)), then download and validate it at the repository root:
+Export a scoped query TSV from the Neurobagel query tool web interface (see [tutorial](../download/guides/neurobagel_query.md)), then download and validate it at the repository root:
 
 ```bash
 uv run python scripts/validate_neurobagel_download.py \

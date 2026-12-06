@@ -20,13 +20,13 @@ This script, writes the vertebral coverage of each anatomical image of a BIDS sp
 <dataset>/sub-01/anat/sub-01_T2w.json   →   "BodyPartDetails": "C1,C2,C3"
 ```
 
-The value follows the [BodyPartDetails convention](../region_labeling/bodypartdetails_establishement.md): comma-separated vertebral levels, no spaces, in anatomical order, each level at most once.
+The value follows the [BodyPartDetails convention](../region_labeling/convention.md): comma-separated vertebral levels, no spaces, in anatomical order, each level at most once.
 
 ### Environment configuration
 
 Follow the [general repository instructions](../../../README.md) to configure the `uv` environment.
 
-The Python environment, which must include `nibabel`, `numpy`, and `discslabel_inference`.
+The Python environment must include `nibabel`, `numpy`, and `discslabel_inference`.
 
 To install nibabel and `numpy` run the following commands in your environment at the repository root:
 
@@ -72,7 +72,7 @@ When a sidecar already has a `BodyPartDetails` that differs from the computed va
 | Different, and follows the convention | Reported as a probable labels problem. The sidecar is not modified but you should decide manually which labels are correct |
 | Different, and does not follow the convention | Sidecars are grouped by existing value, and you decide per group whether to append, overwrite, or keep it |
 
-**Labels problem.** The existing value is following the [convention](../region_labeling/bodypartdetails_establishement.md), so the difference probably comes from the label generation tools that produced different labels. This mean it is preferable to check manually which labels are correct. The script prints:
+**Labels problem.** The existing value is following the [convention](../region_labeling/convention.md), so the difference probably comes from the label generation tools that produced different labels. This mean it is preferable to check manually which labels are correct. The script prints:
 
 ```
 C1,C2,C3: sub-01/anat/sub-01_T2w.json, sub-02/anat/sub-02_T2w.json

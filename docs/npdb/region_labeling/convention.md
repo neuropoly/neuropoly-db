@@ -1,6 +1,6 @@
 # Convention and establishement for BodyPartDetails
 
-This document sets out and explains the convention defined for the ‘BodyPartDetails’ field. It is intended specifically for users who wish to use the `region_label_injection.py` script, to understand how labels are generated and subsequently stored. 
+This document sets out and explains the convention defined for the ‘BodyPartDetails’ field. It is intended specifically for users who wish to use the `region_label_injection.py` script, to understand how labels are generated and therefore stored. 
 
 In [this issue](https://github.com/neuropoly/neuropoly-db/issues/73), you will find the discussion on this convention, should you, for example, wish to raise an objection to it.
 
