@@ -1,6 +1,6 @@
 # `npdb download`validation script user guide
 
-This guide is intended for developers who use or contribute to `npdb download`, the tool for retrieving and downloading BIDS datasets from a Neurobagel server (such as the NeuroPoly Neurobagel node). It presents a validation script that checks whether a download is complete and matches the original dataset, and explains how to run it. Use it after modifying the tool, or at any time when you wish to ensure that a download has gone as expected. To find out more about `npdb download` or the technical specifications of this script, see [this documentation](../docs/npdb/download/).
+This guide is intended for developers who use or contribute to `npdb download`, the tool for retrieving and downloading BIDS datasets from a Neurobagel server (such as the NeuroPoly Neurobagel node). It presents a validation script that checks whether a download is complete and matches the original dataset, and explains how to run it. Use it after modifying the tool, or at any time when you wish to ensure that a download has gone as expected. To find out more about `npdb download` or the technical specifications of this script, see [this documentation](../docs/npdb/download/validation.md/#validation-requirements).
 
 ```mermaid
 flowchart TD
