@@ -92,6 +92,37 @@ How should the BodyPartDetails field be handled for the sidecars listed above? [
 - `overwrite`: the field of the listed sidecars is replaced by the computed value.
 - `keep`: the listed sidecars are left untouched.
 
+### Label maps
+
+The default label map used to read the segmentation is the following, you can find it also [here](https://github.com/neuropoly/totalspineseg/blob/main/totalspineseg/resources/labels_maps/tss_map.json):
+
+````
+LABEL_MAPPING = {
+    1: "SC",
+    2: "CSF",
+    11: "C1", 12: "C2", 13: "C3", 14: "C4", 15: "C5", 16: "C6", 17: "C7",
+    21: "T1", 22: "T2", 23: "T3", 24: "T4", 25: "T5", 26: "T6", 27: "T7", 
+    28: "T8", 29: "T9", 30: "T10", 31: "T11", 32: "T12",
+    41: "L1", 42: "L2", 43: "L3", 44: "L4", 45: "L5", 46: "L6", 47: "L7",
+    50: "sacrum",
+    63: "C2-C3", 64: "C3-C4", 65: "C4-C5", 66: "C5-C6", 67: "C6-C7",
+    71: "C7-T1", 72: "T1-T2", 73: "T2-T3", 74: "T3-T4", 75: "T4-T5", 
+    76: "T5-T6", 77: "T6-T7", 78: "T7-T8", 79: "T8-T9", 80: "T9-T10", 
+    81: "T10-T11", 82: "T11-T12",
+    91: "T12-L1", 92: "L1-L2", 93: "L2-L3", 94: "L3-L4", 95: "L4-L5", 
+    100: "L5-S"
+}
+
+The label map used to read the disc labeling produced by `discslabel_inference` is the following (for more details see [this](https://github.com/ivadomed/discs-labeling-multicontrast)):
+
+DISCSLABEL_MAPPING = {
+    1: "C0-C1", 2: "C1-C2", 3: "C2-C3", 4: "C3-C4", 5: "C4-C5", 6: "C5-C6",
+    7: "C6-C7", 8: "C7-T1", 9: "T1-T2", 10: "T2-T3", 11: "T3-T4", 12: "T4-T5",
+    13: "T5-T6", 14: "T6-T7", 15: "T7-T8", 16: "T8-T9", 17: "T9-T10", 18: "T10-T11",
+    19: "T11-T12", 20: "T12-L1", 21: "L1-L2", 22: "L2-L3", 23: "L3-L4", 24: "L4-L5", 25: "L5-S1"
+}
+````
+
 ### Labels known limitations
 
 - Session folders (`sub-*/ses-*/anat/`) are not read.
