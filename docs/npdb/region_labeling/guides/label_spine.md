@@ -4,6 +4,7 @@ This guide is intended for users who wish to include labels in spine BIDS datase
 
 This documentation is a user guide that will take you from a locally downloaded BIDS dataset to sidecars annotated with `BodyPartDetails`. For the developpers interested in the processing details and limitations of the code, see the [technical reference](../extended.md). The overall labeling pipeline can be summarized as following:
 
+``` mermaid
 flowchart TD
     A["INPUT: BIDS Spine Image Dataset"] --> B{"Query: Is segmentation available for each image?"}
     B -- No --> C["Call to discs-labeling-multicontrasts"]
@@ -12,6 +13,7 @@ flowchart TD
 
     linkStyle 1 stroke:#d64545,color:#d64545
     linkStyle 2 stroke:#3d7a1f,color:#3d7a1f
+```
 
 #### Labels prerequisites
 
