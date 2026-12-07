@@ -21,8 +21,6 @@ class GiteaManager(GitManager):
     annex_idle_timeout: int = 20
 
     def __init__(self, url: str, user: str, token: str, ssl_verify: bool = True):
-        super().__init__(user, token, ssl_verify)
-
         # Normalise the URL: strip protocol if present, remember it.
         # NP_GITEA_APP_URL may or may not include a scheme; both forms are
         # accepted and produce the same behaviour.
@@ -35,6 +33,10 @@ class GiteaManager(GitManager):
             self._host = url.split("/")[0]  # strip any trailing path
 
         self._http_base = f"{self._proto}://{self._host}"
+        parsed_host = urlparse(self._http_base) # extract the hostname of the URL
+        super().__init__(
+            user, token, ssl_verify, auth_host=(parsed_host.hostname or self._host)
+        )
 
         self.client = gt_client.Gitea(
             gitea_url=self._http_base, token_text=self._token, verify=self._ssl_verify
@@ -249,7 +251,14 @@ class GiteaManager(GitManager):
             repo_name = repo_dir.name
 
         env = self.git_env()
-        git = ["git"] + self.git_http_config()
+        get_url_cmd = ["git", "-C", str(repo_dir), "remote", "get-url", "origin"] # get the url of the repository
+        origin_stdout, _ = self._run_git(
+            get_url_cmd,
+            env=env,
+            context=f"get origin URL in '{repo_dir}'"
+        )
+        origin_url = origin_stdout.strip()
+        git = ["git"] + self.git_http_config(origin_url)
 
         def git_config(key: str, value: str) -> None:
             self._run_git(
