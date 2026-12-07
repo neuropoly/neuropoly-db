@@ -559,6 +559,10 @@ class TestAnnexGet:
         set_url_cmds = [c for c in captured if "set-url" in c]
         assert set_url_cmds, "Expected a 'remote set-url' command"
         stored_url = set_url_cmds[0][-1]
+        fetch_cmd = next(c for c in captured if "fetch" in c)
+        assert "https://data.neuro.polymtl.ca/datasets/whole-spine.git" in fetch_cmd, (
+            "git-annex branch must be fetched over HTTPS even when origin is SSH"
+        )
         assert stored_url == ssh_origin, (
             f"annex_get mangled an already-SSH origin URL.\n"
             f"  input : {ssh_origin}\n"
@@ -594,6 +598,59 @@ class TestAnnexGet:
             f"init={i_init} config={i_config} merge={i_merge} get={i_get}\n"
             + "\n".join(f"  {i}: {c}" for i, c in enumerate(flat))
         )
+
+    def test_annex_hang_guards_set_before_init(self, manager, tmp_path):
+        """git-annex runs its own ssh, so its options must be configured
+        before any git-annex command can reach origin."""
+        cmds = self._capture_commands(manager, tmp_path, ["sub-amuAP"])
+        flat = [" ".join(c) for c in cmds]
+        i_init = next(i for i, c in enumerate(flat) if "annex init" in c)
+        for key in (
+            "remote.origin.annex-ssh-options",
+            "annex.sshcaching",
+            "annex.stalldetection",
+            "annex.retry",
+        ):
+            i_key = next(i for i, c in enumerate(flat) if f"config {key} " in c)
+            assert i_key < i_init, f"{key} set after annex init"
+        ssh_options = next(c for c in cmds if "remote.origin.annex-ssh-options" in c)
+        assert "BatchMode=yes" in ssh_options[-1]
+        assert "ConnectTimeout=" in ssh_options[-1]
+
+    @pytest.mark.parametrize("with_credentials", [False, True])
+    def test_s3_public_ignored_without_credentials(
+        self, manager, tmp_path, monkeypatch, with_credentials
+    ):
+        if with_credentials:
+            monkeypatch.setenv("NP_AWS_S3_PUBLIC_ID", "id")
+            monkeypatch.setenv("NP_AWS_S3_PUBLIC_KEY", "secret")
+        else:
+            monkeypatch.delenv("NP_AWS_S3_PUBLIC_ID", raising=False)
+            monkeypatch.delenv("NP_AWS_S3_PUBLIC_KEY", raising=False)
+        repo_dir = tmp_path / "repo"
+        repo_dir.mkdir()
+        captured = []
+
+        def fake_popen(cmd, **kwargs):
+            captured.append((list(cmd), kwargs.get("env", {})))
+            proc = MagicMock()
+            out = ""
+            if "get-url" in cmd:
+                out = "https://data.neuro.polymtl.ca/datasets/whole-spine.git\n"
+            elif "remote.s3-PUBLIC.annex-uuid" in cmd:
+                out = "5d9ef29b-73ee-48a3-8843-ae2048261ee6\n"
+            proc.stdout = io.StringIO(out)
+            proc.stderr = io.StringIO("")
+            proc.wait.return_value = 0
+            return proc
+
+        with patch("subprocess.Popen", side_effect=fake_popen):
+            manager.annex_get(repo_dir, ["sub-amuAP"])
+
+        ignored = any("remote.s3-PUBLIC.annex-ignore" in c for c, _ in captured)
+        assert ignored is not with_credentials
+        get_env = next(e for c, e in captured if "annex" in c and "get" in c)
+        assert ("AWS_SECRET_ACCESS_KEY" in get_env) is with_credentials
 
 
 # ---------------------------------------------------------------------------

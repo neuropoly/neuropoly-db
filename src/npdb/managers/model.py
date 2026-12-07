@@ -1,8 +1,10 @@
 import os
 import shlex
+import signal
 import subprocess
 import tempfile
 import threading
+import time
 from abc import ABC, abstractmethod
 from base64 import b64encode
 from pathlib import Path
@@ -65,6 +67,12 @@ class GitManager(Manager):
             f"http.extraHeader=Authorization: Basic {git_auth}",
             "-c",
             f"http.sslVerify={str(self._ssl_verify).lower()}",
+            # Abort HTTPS transfers slower than 1 KB/s for a minute instead
+            # of waiting forever on a stalled connection.
+            "-c",
+            "http.lowSpeedLimit=1000",
+            "-c",
+            "http.lowSpeedTime=60",
         ]
 
     def _sends_credentials_to(self, repo_url: str) -> bool:
@@ -90,9 +98,12 @@ class GitManager(Manager):
         # known_hosts.  accept-new silently accepts genuinely new keys but
         # still rejects changed keys (TOFU).  BatchMode=yes makes SSH fail
         # immediately rather than block if any interactive prompt is needed.
+        # The timeouts bound connection setup and detect dead connections.
         env.setdefault(
             "GIT_SSH_COMMAND",
-            "ssh -o StrictHostKeyChecking=accept-new -o BatchMode=yes",
+            "ssh -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+            " -o ConnectTimeout=60 -o ServerAliveInterval=15"
+            " -o ServerAliveCountMax=4",
         )
         return env
 
@@ -128,8 +139,8 @@ class GitManager(Manager):
         """
         Shallow sparse clone fetching one or more directory paths in one shot.
 
-        The repository is cloned once into *dest* with ``--filter=blob:none``
-        and ``--no-checkout``, then sparse-checkout (cone mode) is initialised
+        The repository is cloned once into *dest* with ``--no-checkout``, then
+        sparse-checkout (non-cone mode) is initialised
         and set to *all* requested paths before a single checkout is performed.
 
         If *dest* already contains a valid git repository the clone step is
@@ -190,7 +201,12 @@ class GitManager(Manager):
             dest.mkdir(parents=True, exist_ok=True)
 
             self._notify_repo_step(repo_name, f"Cloning {repo_name}…", 0, 4)
-            clone_cmd = git + ["clone", "--filter=blob:none", "--no-checkout"]
+            # No --filter=blob:none: in a partial clone, every git-annex scan
+            # (keys database, merge, get) lazily fetches each missing blob
+            # with its own connection, over SSH once origin is switched,
+            # which makes git-annex lag or hang. Datasets keep large files in
+            # the annex, so the git blobs of one commit are small.
+            clone_cmd = git + ["clone", "--no-checkout"]
             # --depth=1 fetches only HEAD; omit it when a specific commit is
             # pinned so that the full history is available for checkout.
             if pinned_ref is None:
@@ -261,9 +277,14 @@ class GitManager(Manager):
         env: dict,
         context: str,
         line_parser_hook: Callable[[str], None] | None = None,
-        timeout: int = 3600,
+        timeout: float | None = None,
+        idle_timeout: float | None = None,
     ) -> tuple[str, str]:
         """Run a git command via Popen and optionally parse output lines live.
+
+        The command runs in its own process group with stdin closed, so that
+        neither git nor the ssh/git-annex helpers it spawns can wait on the
+        terminal, and a timeout kills the whole group.
 
         Args:
             cmd: Command and arguments to execute.
@@ -271,7 +292,10 @@ class GitManager(Manager):
             context: Human-readable context for error reporting.
             line_parser_hook: Optional callback invoked for each stdout/stderr
                 line as it arrives.
-            timeout: Maximum time in seconds before the process is killed.
+            timeout: Maximum total run time in seconds before the process is
+                killed. ``None`` means no limit.
+            idle_timeout: Maximum time in seconds without any output line
+                before the process is killed. ``None`` means no limit.
 
         Returns:
             Tuple of ``(stdout_text, stderr_text)``.
@@ -285,10 +309,12 @@ class GitManager(Manager):
 
         proc = subprocess.Popen(
             cmd,
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
             env=env,
+            start_new_session=True,
         )
 
         assert proc.stdout is not None
@@ -313,14 +339,28 @@ class GitManager(Manager):
         t_err.start()
 
         eof_seen = {"stdout": False, "stderr": False}
+        start = last_output = time.monotonic()
+
+        def _kill(reason: str) -> RuntimeError:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except (OSError, TypeError):
+                proc.kill()
+            return RuntimeError(f"{context} failed.\nTimeout: {reason}")
 
         try:
             while not all(eof_seen.values()):
                 try:
                     label, line = output_q.get(timeout=0.1)
                 except Empty:
+                    now = time.monotonic()
+                    if timeout is not None and now - start > timeout:
+                        raise _kill(f"no completion after {timeout}s")
+                    if idle_timeout is not None and now - last_output > idle_timeout:
+                        raise _kill(f"no output for {idle_timeout}s")
                     continue
 
+                last_output = time.monotonic()
                 if line == "__EOF__":
                     eof_seen[label] = True
                     continue
@@ -333,10 +373,12 @@ class GitManager(Manager):
                 if line_parser_hook is not None:
                     line_parser_hook(line)
 
-            return_code = proc.wait(timeout=timeout)
+            remaining = None
+            if timeout is not None:
+                remaining = max(timeout - (time.monotonic() - start), 1)
+            return_code = proc.wait(timeout=remaining)
         except subprocess.TimeoutExpired as e:
-            proc.kill()
-            raise RuntimeError(f"{context} failed.\nTimeout: {e}") from e
+            raise _kill(str(e)) from e
 
         stdout_text = "\n".join(stdout_lines)
         stderr_text = "\n".join(stderr_lines)
