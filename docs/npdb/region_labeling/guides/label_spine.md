@@ -39,7 +39,7 @@ To verify everything is well installed, you can run the following command:
 uv --version
 uv run python --version
 uv run npdb --help
-uv run discslabel_inference --help # only for region labeling script
+uv run discslabel_inference --help
 ```
 
 If this runs without error, you're all good ! Else, please refer to [this documentation](../../../../README.md#installation) (main README).
