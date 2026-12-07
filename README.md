@@ -85,6 +85,11 @@ All `npdb` commands are **interactive by default** and require user input to pro
 - **convert a NeuroGitea/Forgejo-hosted dataset** with `npdb convert bagel gitea` when the dataset must be fetched from a forge first,
 - **continue to the annotation and standardization modes** used by both workflows.
 
+[This guide](./docs/npdb/region_labeling/guides/label_spine.md) explains how to : 
+
+- extract **vertebrae labels** (`C1` `C2`, ..., `T1`, `T2`, ...) from a **vertebra levels segmentation** or a **discs segmentation**
+- **write those information in the BIDS dataset**, specifically the `BodyPartDetails` field of each image sidecar (a small file that sits next to a data file and describes it)
+
 ### Commands
 
 #### `npdb standardize bids [options] <bids_dir>`
