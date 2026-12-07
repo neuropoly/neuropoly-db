@@ -1,13 +1,18 @@
 # Labels step-by-step guide
 
-This guide is intended for users who wish to include labels in spine BIDS datasets indicating the vertebral coverage of the images. It will take you step by step through how to use a script that automates this process.  The labels will be generated in the `BodyPartDetails` field of the sidecar files associated with each image. For the convention used, please refer to this [document](../convention.md). 
+This guide describes how to automatically label a BIDS datasets with spine related metadata to make them easily searchable in big database (aka NeuroData or OpenNeuro). It is intended for users who wish to include labels in spine BIDS datasets indicating the vertebral coverage of the images.It shows how to:
+- extract **vertebrae labels** (`C1` `C2`, ..., `T1`, `T2`, ...) from a **vertebra levels segmentation** or a **discs segmentation**
+- write those information in the BIDS dataset, specifically the `BodyPartDetails` field of each image sidecar (a small file that sits next to a data file and describes it)
 
-For the developpers interested in the processing details and limitations of the code, see the [technical reference](../technical.md). The overall labeling pipeline can be summarized as following:
+> [!TIP]
+> The **vertebrae labels** convention used in this guide is described [here](../convention.md). 
+
+The overall labeling pipeline can be summarized as following:
 
 ``` mermaid
-flowchart TD
+flowchart LR
     A["INPUT: BIDS Spine Image Dataset"] --> B{"Query: Is segmentation available for each image?"}
-    B -- No --> C["Call to discs-labeling-multicontrasts"]
+    B -- No --> C["Call to `discs-labeling-multicontrasts`, a tool that retrieves the vertebra levels from an image"]
     B -- Yes --> D["Extraction of labels and annotation of BodyPartDetails"]
     C --> D
 
@@ -19,7 +24,16 @@ flowchart TD
 
 ##### Environment configuration
 
-This guide assume every installation requirement are satisfied. To verify this, you can run the following command:
+> [!IMPORTANT]
+> This guide expect you have installed `npdb` in a `uv` environment, as described in [the main README](../../../../README.md#installation).
+1. Open a terminal where you downloaded the `neuropoly-db` repository. 
+2. Install `discslabel_inference` :
+```
+uv add https://github.com/ivadomed/discs-labeling-multicontrast.git
+uv add torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1
+```
+
+To verify everything is well installed, you can run the following command:
 
 ```
 uv --version
@@ -28,14 +42,18 @@ uv run npdb --help
 uv run discslabel_inference --help # only for region labeling script
 ```
 
-If this runs without error, you're all good ! Else for the environment configuration, please refer to [this documentation](../technical.md/#environment-configuration).
+If this runs without error, you're all good ! Else, please refer to [this documentation](../../../../README.md#installation).
 
 > [!WARNING]
 > The script rewrites the `.json` sidecars of the dataset. Work on a copy, or make sure you can revert the changes (for a git repository, `git diff` shows exactly what changed and `git restore` undoes it).
 
 ##### Dataset structure
 
-The dataset must be a BIDS spine dataset, follow this layout:
+The guide below can either:
+- Use pre-computed vertebrae or discs segmentation in your BIDS dataset derivatives
+- Compute discs segmentation automatically, if they are absent
+
+In order for pre-computed segmentations to be recognized, your BIDS dataset must have the following structure:
 
 ```
 <dataset>/
@@ -44,16 +62,18 @@ The dataset must be a BIDS spine dataset, follow this layout:
 └── derivatives/labels/sub-01/anat/..
 ```
 
-#### Step 1: Check the dataset layout
+If you plan to use pre-computed segmentation that are part of your BIDS dataset, go through the validation below. Else, go to [labeling using discslabel_inference](#option-b-compute-labels-with-discslabel-inference). Validate the folder structure of your dataset using the commands below:
 
 ```bash
 ls path/to/dataset
 ls path/to/dataset/derivatives/labels | head
 ```
 
-You should see the `sub-*` folders and, under `derivatives/labels`, and see one folder per subject. The layout must follow the structure explained [above](#dataset-structure).
+As presented above, you should see:
+- `sub-*` folders at the root of your dataset, one for each subject
+- `sub-*` folders under `derivatives/labels`, also one per subject
 
-#### Step 2: Check that every image has a segmentation
+Validate the segmentation files are correctly named using the commands below:
 
 ```bash
 # number of images
@@ -63,33 +83,50 @@ find path/to/dataset -path '*/sub-*/anat/*.nii.gz' -not -path '*/derivatives/*' 
 find path/to/dataset/derivatives/labels -name '*_label-spine_dseg.nii.gz' | wc -l
 ```
 
-The counts are a quick sanity check, but matching counts do not guarantee that each image has its corresponding segmentation: the script pairs files by their exact names. If a matching segmentation is missing, either provide one or use `--run-discslabel-inference` in step 3. This runs disc-label inference to derive vertebral coverage; it does not produce a full vertebral segmentation.
+The automatic labeling script below only works on specific cases. To use pre-computed segmentations, validate that:
+1. The first command outputs valid anatomical files (`T1w`, `T2w`, etc.).
+2. The second commands outputs spine segmentations (suffixed `_label-spine_dseg`)
+3. The files outputted in `(2)` have the same prefix as the anatomical files in `(1)`. Example:
+ 
+   - Anatomical file: `sub-0123/sub-0123_T1w.nii.gz`
+   - Segmentation file: `derivatives/labels/sub-0123/sub-0123_T1w_label-spine_dseg.nii.gz`
 
-#### Step 3: Run the script
+#### Option A: Use pre-computed segmentations
 
-Run the following command, with different options depending on your needs:
+1. Open a terminal where you downloaded the `neuropoly-db` repository.
+2. Create a labelmap file for the segmentation files in your dataset. That file must be a `json` file and associates voxel values in the segmentation file to vertebrae labels. Example:
+   ```json
+   {
+       "1": "C1",
+       "2": "C2",
+       "3": "C3",
+       ...
+   }
+   ``` 
+3. Launch the label creation creation on your dataset, using your labelmap file:
+   ```bash
+   uv run python scripts/region_label_injection.py <dataset_path> --label-map <labelmap_path>
+   ```
+4. Answer the prompts if they appear. By default, the script won't replace the `BodyPartDetails` if it already exists with a value. It will instead ask you to **append** the value, **overwrite** the existing value, or reject the edition. 
 
-```bash
-uv run python scripts/region_label_injection.py <dataset_path> [options]
-```
+#### Option B: Compute labels with `discslabel-inference`
 
-| Argument | Description | Default |
-|---|---|---|
-| `dataset_path` | Path to your locally downloaded BIDS spine dataset | required |
-| `--run-discslabel-inference` | Infer vertebral coverage for images without a matching segmentation, then annotate their sidecars. This is not a full segmentation pipeline. If your dataset don't have a segmentation, you will need to turn this option on | off |
-| `--label-map <custom_label_map.json>` (also `--label_map`) | JSON file mapping existing segmentation label numbers to names, replacing the default map | TotalSpineSeg label map |
+1. Open a terminal where you downloaded the `neuropoly-db` repository.
+ 
+2. Launch the label creation on your dataset, enabling label computing:
+   ```
+   uv run python scripts/region_label_injection.py <dataset_path> --run-discslabel-inference
+   ```
+3. Answer the prompts as they appear. By default, the script won't replace the `BodyPartDetails` if it already exists with a value. It will instead ask you to **append** the value, **overwrite** the existing value, or reject the edition.
 
-##### Answer the prompts, if any
+#### Validate the new `BodyPartDetails` metadata
 
-When an existing `BodyPartDetails` differs from the computed value, a valid existing value is reported but left unchanged. A non-conforming value triggers a prompt to append, overwrite, or keep it. Pressing Enter selects `append`. The detailled handling of such situation is explained in the developper doc: cf. [existing-field handling](../technical.md/#labels-existing-field-handling) for details.
-
-#### Step 4: Check the result
-
+Run the command below, adjusting `path/to/dataset` for your BIDS dataset location:
 ```bash
 grep -rh '"BodyPartDetails"' --include='*.json' path/to/dataset | sort | uniq -c
 ```
 
-The command lists each `BodyPartDetails` value and how many sidecars carry it. Computed values normally follow the convention, for example `C1,C2,C3` (no spaces, increasing order). If you append to an existing non-conforming value, its original text is retained as a prefix, so the resulting value may not follow the convention. For a git repository, `git diff --stat` shows the sidecars that changed.
+The command lists each `BodyPartDetails` value and how many sidecars carry it. If everything went well, you should see **comma-separated vertebrae levels** (aka `C1,C2,C3`). If you decided to **append** to an existing value when prompted, you should also see those in the output. If your dataset is a git repository, you can also use `git diff --stat` to shows the filenames of the sidecars that changed.
 
 #### Labels label map format
 
