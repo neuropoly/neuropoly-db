@@ -7,6 +7,7 @@ and download_subjects on_repo_done notifications.
 
 import io
 import json
+import time
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -456,3 +457,29 @@ class TestDownloadSubjectsObserver:
 
         assert len(results) == 1
         assert results[0][0] is True
+
+
+class TestRunGitTimeouts:
+    """Timeouts apply while the process is still running and silent."""
+
+    @staticmethod
+    def _run_once(manager, cmd, **kwargs):
+        # Bypass the tenacity retry so a timeout is raised immediately.
+        return type(manager)._run_git.__wrapped__(
+            manager, cmd, {}, context="test", **kwargs
+        )
+
+    @pytest.mark.parametrize(
+        "kwargs,reason",
+        [({"idle_timeout": 0.5}, "no output"), ({"timeout": 0.5}, "no completion")],
+    )
+    def test_silent_process_group_is_killed(self, manager, tmp_path, kwargs, reason):
+        marker = tmp_path / "child-survived"
+        # The background child keeps the pipes open, like ssh under git-annex.
+        script = f"(sleep 2; touch {marker}) & echo started; wait"
+        start = time.monotonic()
+        with pytest.raises(RuntimeError, match=reason):
+            self._run_once(manager, ["sh", "-c", script], **kwargs)
+        assert time.monotonic() - start < 2
+        time.sleep(2.5)
+        assert not marker.exists()
