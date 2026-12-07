@@ -42,7 +42,7 @@ uv run npdb --help
 uv run discslabel_inference --help # only for region labeling script
 ```
 
-If this runs without error, you're all good ! Else, please refer to [this documentation](../../../../README.md#installation).
+If this runs without error, you're all good ! Else, please refer to [this documentation](../../../../README.md#installation) (main README).
 
 > [!WARNING]
 > The script rewrites the `.json` sidecars of the dataset. Work on a copy, or make sure you can revert the changes (for a git repository, `git diff` shows exactly what changed and `git restore` undoes it).
