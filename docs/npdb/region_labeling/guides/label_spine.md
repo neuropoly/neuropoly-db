@@ -1,8 +1,8 @@
 # Labels step-by-step guide
 
-This guide is intended for users who wish to include labels in spine BIDS datasets indicating the vertebral coverage of the images. The labels will be generated in the ‘BodyPartDetails’ field of the sidecar files associated with each image. For the convention used, please refer to this [document](../convention.md). 
+This guide is intended for users who wish to include labels in spine BIDS datasets indicating the vertebral coverage of the images. It will take you step by step through how to use a script that automates this process.  The labels will be generated in the `BodyPartDetails` field of the sidecar files associated with each image. For the convention used, please refer to this [document](../convention.md). 
 
-This documentation is a user guide that will take you from a locally downloaded BIDS dataset to sidecars annotated with `BodyPartDetails`. For the developpers interested in the processing details and limitations of the code, see the [technical reference](../technical.md). The overall labeling pipeline can be summarized as following:
+For the developpers interested in the processing details and limitations of the code, see the [technical reference](../technical.md). The overall labeling pipeline can be summarized as following:
 
 ``` mermaid
 flowchart TD
