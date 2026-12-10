@@ -105,8 +105,11 @@ The automatic labeling script below only works on specific cases. To use pre-com
    ``` 
 3. Launch the label creation on your dataset, using your labelmap file:
    ```bash
-   uv run python scripts/region_label_injection.py <dataset_path> --label-map <labelmap_path>
+   uv run python scripts/region_label_injection.py "<dataset_path>" --label-map <labelmap_path>
    ```
+   >[!TIP]
+   > This commands returns you the local path to your dataset: `find ~ -type d -name 'dataset_name' 2>/dev/null`
+
 4. Answer the prompts if they appear. By default, the script won't replace the `BodyPartDetails` if it already exists with a value. It will instead ask you to **append** the value, **overwrite** the existing value, or reject the edition. 
 
 #### Option B: Compute labels with `discslabel-inference`
@@ -117,6 +120,8 @@ The automatic labeling script below only works on specific cases. To use pre-com
    ```
    uv run python scripts/region_label_injection.py <dataset_path> --run-discslabel-inference
    ```
+   >[!TIP]
+   > This commands returns you the local path to your dataset: `find ~ -type d -name 'dataset_name' 2>/dev/null`
 3. Answer the prompts as they appear. By default, the script won't replace the `BodyPartDetails` if it already exists with a value. It will instead ask you to **append** the value, **overwrite** the existing value, or reject the edition.
 
 #### Validate the new `BodyPartDetails` metadata
