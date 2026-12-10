@@ -1,6 +1,6 @@
 # Labels step-by-step guide
 
-This guide describes how to automatically label a BIDS datasets with spine related metadata to make them easily searchable in big database (aka NeuroData or OpenNeuro). It is intended for users who wish to include labels in spine BIDS datasets indicating the vertebral coverage of the images.It shows how to:
+This guide describes how to automatically label a BIDS datasets with spine related metadata to make them easily searchable in big database (eg. NeuroData or OpenNeuro). It is intended for users who wish to include labels in spine BIDS datasets indicating the vertebral coverage of the images. It shows how to:
 - extract **vertebrae labels** (`C1` `C2`, ..., `T1`, `T2`, ...) from a **vertebra levels segmentation** or a **discs segmentation**
 - write those information in the BIDS dataset, specifically the `BodyPartDetails` field of each image sidecar (a small file that sits next to a data file and describes it)
 
@@ -73,14 +73,14 @@ As presented above, you should see:
 - `sub-*` folders at the root of your dataset, one for each subject
 - `sub-*` folders under `derivatives/labels`, also one per subject
 
-Validate the segmentation files are correctly named using the commands below:
+With `cd`, go to the root of your dataset, then validate the segmentation files are correctly named using the commands below:
 
 ```bash
 # number of images
-find path/to/dataset -path '*/sub-*/anat/*.nii.gz' -not -path '*/derivatives/*' -not -name '*dseg*' | wc -l
+find . -path '*/sub-*/anat/*.nii.gz' -not -path '*/derivatives/*' -not -name '*dseg*' | wc -l
 
 # number of segmentations
-find path/to/dataset/derivatives/labels -name '*_label-spine_dseg.nii.gz' | wc -l
+find derivatives/labels -name '*_label-spine_dseg.nii.gz' | wc -l
 ```
 
 The automatic labeling script below only works on specific cases. To use pre-computed segmentations, validate that:
@@ -103,7 +103,7 @@ The automatic labeling script below only works on specific cases. To use pre-com
        ...
    }
    ``` 
-3. Launch the label creation creation on your dataset, using your labelmap file:
+3. Launch the label creation on your dataset, using your labelmap file:
    ```bash
    uv run python scripts/region_label_injection.py <dataset_path> --label-map <labelmap_path>
    ```
